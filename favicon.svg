@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#ff8d7a"/>
+      <stop offset="0.55" stop-color="#e02437"/>
+      <stop offset="1" stop-color="#7d0a17"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="28" fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="2.4" stroke-dasharray="4 3"/>
+  <circle cx="32" cy="32" r="22" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.4"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif" font-size="24" font-weight="900" fill="#ffffff">딱</text>
+</svg>

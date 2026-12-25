@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light only">
+  <meta name="theme-color" content="#f7f1e6">
+  <title>딱지판독기 — 유튜브 강의팔이 영상 판독 | 원철프로그램연구소</title>
+  <meta name="description" content="유튜브 링크 하나로 강의팔이 영상인지 표현 패턴을 분석하고 3D 빨간딱지·논란딱지·초록딱지를 찍어 드리는 참고용 판독기. 공개 정보·패턴 기반 분석이며 사실·법적 판정이 아닙니다.">
+  <meta property="og:title" content="딱지판독기 — 이 영상, 강의팔이일까?">
+  <meta property="og:description" content="유튜브 링크를 넣으면 3D 빨간딱지·논란딱지·초록딱지를 찍어 드리고, 왜 그렇게 봤는지 근거와 체크리스트를 보여 드려요.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=Black+Han+Sans&amp;family=Jua&amp;display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/analyzer.js" defer></script>
+  <script src="js/samples.js" defer></script>
+  <script src="js/sound.js" defer></script>
+  <script type="module" src="js/sticker3d.js"></script>
+  <script src="js/card.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="딱지판독기 홈">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="38" height="38">
+            <defs>
+              <radialGradient id="blg" cx="35%" cy="30%" r="80%">
+                <stop offset="0" stop-color="#ff8d7a"/><stop offset="0.55" stop-color="#e02437"/><stop offset="1" stop-color="#7d0a17"/>
+              </radialGradient>
+            </defs>
+            <circle cx="24" cy="24" r="21" fill="url(#blg)"/>
+            <circle cx="24" cy="24" r="21" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.2" stroke-dasharray="3 3"/>
+            <circle cx="24" cy="24" r="16.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+            <text x="24" y="30.5" text-anchor="middle" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="17" font-weight="900" fill="#fff">딱</text>
+          </svg>
+        </span>
+        <span class="brand-text"><strong>딱지판독기</strong><small>DDAKJI CHECK</small></span>
+      </a>
+      <nav class="site-nav" aria-label="주요 메뉴">
+        <a href="#historySection">최근 판독 기록</a>
+        <button type="button" class="sound-btn" id="btnSound" aria-pressed="true" title="효과음 켜기/끄기">🔊 효과음 ON</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ================= HERO + 입력 ================= -->
+    <section class="hero" id="heroSection">
+      <div class="container">
+        <div class="hero-head">
+          <span class="hero-badge">🏷️ 유튜브 링크 하나로 3초 판독 · 무료 · 설치 없음</span>
+          <h1>이 영상, <span class="hl-red">강의팔이</span>일까?<br>딱지부터 <span class="hl-ink">찍어</span> 드립니다</h1>
+          <p class="hero-sub">유튜브 링크를 넣으면 제목·채널명(그리고 붙여넣은 설명란)의 표현 패턴을 분석해
+            <b>3D 빨간딱지 · 논란딱지 · 초록딱지</b>를 찍어 드려요. 왜 그렇게 봤는지 근거와 직접 확인할 체크리스트도 함께 나와요.</p>
+        </div>
+
+        <form class="judge-card" id="judgeForm" novalidate autocomplete="off">
+          <label class="sr-only" for="urlInput">유튜브 링크</label>
+          <div class="url-row">
+            <span class="url-ico" aria-hidden="true">🔗</span>
+            <input id="urlInput" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                   placeholder="유튜브 링크 붙여넣기 (youtu.be/… · /shorts/…)"
+                   aria-describedby="urlHint">
+            <button type="submit" id="btnJudge" class="btn btn-judge">딱지 찍기 🏷️</button>
+          </div>
+          <p class="url-hint" id="urlHint">링크를 넣으면 유튜브 공개 정보(제목·채널명·썸네일)를 실시간으로 확인해요. 회원가입 없이 이 브라우저에서만 분석합니다.</p>
+          <div class="url-error" id="urlError" role="alert" hidden></div>
+
+          <details class="adv" id="advBox">
+            <summary><span>🔎 더 정밀하게 분석하기 — 설명란 · 고정댓글 · 자막 붙여넣기 <em>(선택)</em></span></summary>
+            <div class="adv-body">
+              <p class="adv-guide">유튜브 설명란은 공개 API로 자동으로 가져올 수 없어요. 영상 아래 <b>더보기</b>의 설명란이나 <b>고정댓글</b>, 자막 일부를 복사해 붙여넣으면 <b>무료 특강 · 오픈채팅 · 전자책 · 링크 유도</b> 같은 유입 문구까지 잡아내요. 입력한 글은 서버로 보내지 않고 이 브라우저 안에서만 분석됩니다.</p>
+              <div class="adv-label-row">
+                <label class="adv-label" for="textInput">설명란 / 고정댓글 / 자막 일부</label>
+                <span class="adv-count" id="textCount">0자</span>
+              </div>
+              <textarea id="textInput" rows="5" placeholder="예) 영상 설명란 텍스트를 그대로 붙여넣으세요. 고정댓글도 함께 넣으면 좋아요."></textarea>
+              <div class="adv-extra">
+                <p class="adv-extra-title">제목·채널명 직접 입력 <em>(영상 정보를 못 불러올 때만)</em></p>
+                <div class="adv-extra-grid">
+                  <label for="manualTitle">제목</label>
+                  <input id="manualTitle" type="text" placeholder="영상 제목을 직접 입력 (선택)" maxlength="200">
+                  <label for="manualChannel">채널명</label>
+                  <input id="manualChannel" type="text" placeholder="채널명을 직접 입력 (선택)" maxlength="80">
+                </div>
+                <p class="adv-extra-note">비공개·삭제된 영상이거나 네트워크 문제로 정보를 못 불러왔을 때만 채워 주세요. 불러온 정보가 있으면 그 정보를 우선 사용해요.</p>
+              </div>
+            </div>
+          </details>
+
+          <div class="samples" id="samplesRow" aria-label="원클릭 예시">
+            <span class="samples-label">원클릭으로 체험해 보기</span>
+            <div class="samples-btns" id="samplesBtns"></div>
+          </div>
+        </form>
+
+        <div class="sticker-preview" aria-hidden="true">
+          <div class="mini-sticker mini-red">
+            <span class="mini-cap">강의팔이?</span>
+            <p><b>빨간딱지</b><small>강의팔이 의심</small></p>
+          </div>
+          <div class="mini-sticker mini-amber">
+            <span class="mini-cap">논란딱지</span>
+            <p><b>논란딱지</b><small>반반 · 애매</small></p>
+          </div>
+          <div class="mini-sticker mini-green">
+            <span class="mini-cap">정상·유익</span>
+            <p><b>초록딱지</b><small>정상 · 유익</small></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 결과 ================= -->
+    <section class="result-section" id="resultSection" hidden aria-live="polite">
+      <div class="container">
+        <div class="result-top">
+          <!-- 3D stage -->
+          <div class="stage-col">
+            <div class="stage-card" id="stageCard">
+              <div class="stage" id="stickerStage">
+                <canvas id="stickerCanvas" aria-label="3D 딱지 — 마우스로 드래그하거나 손가락으로 쓸어 넘겨 돌려볼 수 있어요"></canvas>
+                <div class="css-fallback" id="cssFallback" hidden>
+                  <span class="css-cap" id="cssCap">강의팔이?</span>
+                </div>
+                <div class="burst" id="burst" aria-hidden="true"></div>
+                <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+                <div class="stage-hint" id="stageHint">🖐️ 드래그해서 딱지를 돌려보세요</div>
+              </div>
+              <div class="verdict-line">
+                <span class="verdict-chip" id="verdictChip">🔴 빨간딱지</span>
+                <button class="btn btn-mini" id="btnRestamp" type="button">🔁 다시 찍기</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- verdict + meta -->
+          <div class="info-col">
+            <div class="verdict-card kind-red" id="verdictCard">
+              <div class="verdict-head">
+                <span class="verdict-emoji" id="verdictEmoji">🔴</span>
+                <div class="verdict-head-text">
+                  <h2 id="verdictTitle">강의팔이 의심</h2>
+                  <p id="verdictSub">의심 신호가 강해요</p>
+                </div>
+              </div>
+              <p class="verdict-headline" id="verdictHeadline"></p>
+              <div class="score-row">
+                <div class="score-dial" id="scoreDial" role="img" aria-label="위험 점수">
+                  <div class="score-dial-inner"><b id="scoreNum">0</b><small>/100</small></div>
+                </div>
+                <div class="score-meta">
+                  <span class="score-label">강의팔이 의심 위험 점수</span>
+                  <span class="conf-badge" id="confBadge">제목·채널 기준</span>
+                  <span class="conf-note" id="confNote"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="meta-card" id="metaCard">
+              <div class="meta-thumb-wrap" id="metaThumbWrap">
+                <img id="metaThumb" alt="영상 썸네일" hidden>
+                <span class="meta-thumb-fallback" id="metaThumbFallback">🎬</span>
+              </div>
+              <div class="meta-body">
+                <p class="meta-title" id="metaTitle"></p>
+                <p class="meta-channel" id="metaChannel"></p>
+                <div class="badges" id="metaBadges"></div>
+                <a class="meta-link" id="metaLink" target="_blank" rel="noopener noreferrer">유튜브에서 열기 ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 indicators -->
+        <div class="card indicators-card" id="indicatorsCard">
+          <div class="card-head">
+            <h3>📊 6대 분석 지표</h3>
+            <p>왼쪽 세 개(빨간 계열)는 <b>의심 신호</b>, 오른쪽 두 개(초록 계열)는 <b>신뢰 신호</b>예요. 값이 높을수록 그 신호가 강해요.</p>
+          </div>
+          <div class="gauge-grid" id="gaugeGrid"></div>
+        </div>
+
+        <!-- reasons -->
+        <div class="reasons-grid">
+          <div class="reason-col card reason-red" id="redCard">
+            <div class="card-head">
+              <h3>🔴 왜 강의팔이 의심인가요?</h3>
+              <p id="redSummary"></p>
+            </div>
+            <ul class="reason-list" id="redList"></ul>
+            <ul class="combo-list" id="comboList"></ul>
+          </div>
+          <div class="reason-col card reason-green" id="greenCard">
+            <div class="card-head">
+              <h3>🟢 왜 정상·유익일 수 있나요?</h3>
+              <p id="greenSummary"></p>
+            </div>
+            <ul class="reason-list" id="greenList"></ul>
+            <ul class="note-list" id="greenNotes"></ul>
+          </div>
+          <div class="reason-col card reason-check" id="checkCard">
+            <div class="card-head">
+              <h3>🟡 직접 확인할 체크리스트</h3>
+              <p>영상과 설명란을 보면서 하나씩 눌러 확인해 보세요.</p>
+            </div>
+            <ul class="check-list" id="checkList"></ul>
+          </div>
+        </div>
+
+        <!-- actions -->
+        <div class="actions-row" id="actionsRow">
+          <button type="button" class="btn btn-primary" id="btnCardPng">🖼️ 딱지 카드 PNG 저장</button>
+          <button type="button" class="btn btn-ghost" id="btnCopySummary">📋 결과 요약 복사</button>
+          <button type="button" class="btn btn-ghost" id="btnCopyLink">🔗 결과 링크 복사</button>
+        </div>
+
+        <!-- refine -->
+        <div class="card refine-card" id="refineCard">
+          <div class="card-head">
+            <h3>🔎 더 정밀하게 다시 판독하기 <em>(선택)</em></h3>
+            <p>설명란·고정댓글을 붙여넣고 다시 판독하면 <b>유입 문구 · 강의 모집 · 링크 유도</b>까지 반영해 딱지를 다시 찍어 드려요.</p>
+          </div>
+          <textarea id="refineText" rows="3" placeholder="예) 영상 설명란·고정댓글 텍스트를 붙여넣으세요."></textarea>
+          <div class="refine-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnRefine">🔄 설명란 포함 재판독</button>
+            <span class="refine-note" id="refineNote"></span>
+          </div>
+        </div>
+
+        <p class="disclaimer-line" id="disclaimerLine">※ 이 결과는 공개된 제목·채널명(과 직접 붙여넣은 글)의 <b>표현 패턴</b>만 본 참고용 분석이며, 특정 채널·인물·영상에 대한 <b>사실 또는 법적 판정이 아닙니다</b>. 점수가 높다고 강의팔이 영상이라고 단정할 수 없어요.</p>
+      </div>
+    </section>
+
+    <!-- ================= 기록 ================= -->
+    <section class="history-section" id="historySection">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">HISTORY</span>
+            <h2>최근 판독 기록</h2>
+          </div>
+          <button type="button" class="btn btn-small btn-ghost" id="btnClearHistory">기록 전체 삭제</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <p class="history-empty" id="historyEmpty">아직 판독 기록이 없어요. 위에 유튜브 링크를 넣고 첫 딱지를 찍어 보세요!</p>
+        <p class="history-note">기록은 이 브라우저(localStorage)에만 저장되고 서버로 보내지 않아요.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">🏷️ 딱지판독기 <span>v1.0.0</span></p>
+      <p class="footer-note">공개 정보·패턴 기반 참고용 분석이며 특정 채널에 대한 사실·법적 판정이 아닙니다. · 영상 정보: YouTube oEmbed · 분석: 브라우저 내장 패턴 엔진</p>
+      <p class="footer-copy" id="footerCopy">© 2026 원철프로그램연구소 · 딱지판독기 v1.0.0</p>
+    </div>
+  </footer>
+</div>
+
+<noscript>
+  <div class="noscript">딱지판독기는 자바스크립트가 필요한 웹앱이에요. 브라우저에서 자바스크립트를 켜고 다시 열어 주세요.</div>
+</noscript>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="cardModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <div class="modal-head">
+      <h3 id="cardModalTitle">🖼️ 딱지 카드 미리보기</h3>
+      <button type="button" class="modal-close" id="btnModalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="cardPreviewImg" alt="딱지 카드 미리보기">
+      <p class="modal-note">이미지는 자동으로 내려받았어요. 모바일에서는 이미지를 길게 눌러 저장할 수도 있어요.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="btnModalDownload">⬇️ PNG 다시 다운로드</button>
+      <button type="button" class="btn btn-ghost" id="btnModalClose2">닫기</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
