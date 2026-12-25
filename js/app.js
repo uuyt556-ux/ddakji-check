@@ -437,6 +437,15 @@
     }
   }
 
+  function handleRestore(kind) {
+    /* WebGL 컨텍스트가 돌아와 3D 딱지가 다시 그려지면 CSS 대체 딱지는 숨김 */
+    if (!state.res || state.res.verdict !== kind) return;
+    var fb = $('cssFallback');
+    if (fb) fb.hidden = true;
+    $('stickerCanvas').style.visibility = 'visible';
+    $('stageHint').textContent = '🖐️ 드래그해서 딱지를 돌려보세요';
+  }
+
   function spawnSparkles() {
     var host = $('sparkles'); if (!host) return;
     host.innerHTML = '';
@@ -672,7 +681,7 @@
     /* 3D 스티커 초기화 */
     var canvas = $('stickerCanvas');
     var ok = false;
-    try { ok = !!(STICKER && STICKER.init(canvas, { onImpact: handleImpact })); } catch (e) { ok = false; }
+    try { ok = !!(STICKER && STICKER.init(canvas, { onImpact: handleImpact, onRestore: handleRestore })); } catch (e) { ok = false; }
     if (!ok) {
       if (canvas) canvas.style.visibility = 'hidden';
       $('cssFallback').hidden = false;

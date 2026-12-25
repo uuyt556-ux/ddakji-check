@@ -14,12 +14,12 @@ import * as THREE from './vendor/three.module.min.js';
   'use strict';
 
   var canvas = null, stageEl = null, renderer = null, scene = null, camera = null, group = null;
-  var capGeo = null, currentMesh = null, currentKind = null, onImpact = null;
+  var capGeo = null, currentMesh = null, currentKind = null, onImpact = null, onRestore = null;
   var rot = { x: 0, y: 0 }, vel = { x: 0, y: 0 };
   var dragging = false, lastPt = { x: 0, y: 0 }, lastDragEnd = 0, idleW = 0;
   var tiltZ = 0;
   var slam = { active: false, t0: 0, impacted: false };
-  var ready = false, looping = false, isVisible = true, maxAniso = 8;
+  var ready = false, looping = false, isVisible = true, maxAniso = 8, needRebuild = false;
 
   var PAL = {
     red: {
@@ -278,6 +278,14 @@ import * as THREE from './vendor/three.module.min.js';
     if (!ready || document.hidden) return;
     try {
       /* 화면 밖에 있어도 슬램 타이밍·충돌 콜백은 진행 (렌더만 건너뜀) */
+      if (needRebuild && ready && group) {
+        needRebuild = false;
+        try {
+          disposeMesh(currentMesh); currentMesh = null;
+          if (currentKind) { currentMesh = makeMesh(currentKind); group.add(currentMesh); }
+          if (typeof onRestore === 'function') { try { onRestore(currentKind); } catch (e) { /* ignore */ } }
+        } catch (e) { /* 다음 기회에 다시 시도 */ }
+      }
       update(now);
       if (isVisible) renderer.render(scene, camera);
     } catch (e) { /* 렌더 오류가 앱을 멈추지 않게 */ }
@@ -316,12 +324,15 @@ import * as THREE from './vendor/three.module.min.js';
     canvas = canvasEl;
     stageEl = canvas ? canvas.parentElement : null;
     onImpact = opts.onImpact || null;
+    onRestore = opts.onRestore || null;
     if (!canvas) return false;
     try {
       renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     } catch (e) { renderer = null; return false; }
     try {
       renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+      /* SwiftShader 등 일부 소프트웨어 GL에서 VALIDATE_STATUS 오탐 로그가 나와 검사 로그를 끔(성능 이점도 있음) */
+      if (renderer.debug) renderer.debug.checkShaderErrors = false;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
       if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -357,10 +368,10 @@ import * as THREE from './vendor/three.module.min.js';
       canvas.addEventListener('pointerup', onUp);
       canvas.addEventListener('pointercancel', onUp);
       canvas.addEventListener('lostpointercapture', function () { if (dragging) { dragging = false; lastDragEnd = nowMs(); if (stageEl) stageEl.classList.remove('dragging'); } });
+      /* GPU 컨텍스트를 잃었다가 돌아오면: 다음 프레임에 현재 딱지를 다시 준비 */
       canvas.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); ready = false; });
       canvas.addEventListener('webglcontextrestored', function () {
-        /* 컨텍스트를 잃었다가 돌아오면 현재 딱지를 다시 준비 */
-        try { ready = true; if (currentKind) { disposeMesh(currentMesh); currentMesh = makeMesh(currentKind); group.add(currentMesh); } } catch (e) { ready = false; }
+        try { ready = true; needRebuild = true; } catch (e) { ready = false; }
       });
 
       if (global.ResizeObserver) {
@@ -378,8 +389,9 @@ import * as THREE from './vendor/three.module.min.js';
   }
 
   function show(kind) {
-    if (!ready || !group) return false;
     kind = PAL[kind] ? kind : 'yellow';
+    currentKind = kind; /* 컨텍스트가 잠시 없어도 '원하는 딱지'는 기억 (복구 시 올바른 색으로 재생성) */
+    if (!ready || !group) return false;
     disposeMesh(currentMesh);
     currentKind = kind;
     tiltZ = kind === 'yellow' ? -0.22 : 0;
