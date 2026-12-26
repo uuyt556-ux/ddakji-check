@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light only">
   <meta name="theme-color" content="#f7f1e6">
+  <script>/* #v=영상ID 딥링크 진입이면 첫 프레임부터 3D 인트로를 건너뛴다 */try{if(/^#v=.+/.test(location.hash))document.documentElement.classList.add('has-deeplink');}catch(e){}</script>
   <title>딱지판독기 — 유튜브 강의팔이 영상 판독 | 원철프로그램연구소</title>
   <meta name="description" content="유튜브 링크 하나로 강의팔이 영상인지 표현 패턴을 분석하고 3D 빨간딱지·논란딱지·초록딱지를 찍어 드리는 참고용 판독기. 공개 정보·패턴 기반 분석이며 사실·법적 판정이 아닙니다.">
   <meta property="og:title" content="딱지판독기 — 이 영상, 강의팔이일까?">
@@ -20,10 +21,38 @@
   <script src="js/samples.js" defer></script>
   <script src="js/sound.js" defer></script>
   <script type="module" src="js/sticker3d.js"></script>
+  <script src="js/intro.js" defer></script>
   <script src="js/card.js" defer></script>
   <script src="js/app.js" defer></script>
+  <noscript><style>#intro{display:none !important}</style></noscript>
 </head>
 <body>
+<!-- ================= 3D 인트로 (풀스크린 스플래시 · 5초 유지 후 자동 전환) ================= -->
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="딱지판독기 3D 인트로">
+  <div class="intro-head">
+    <span class="intro-kicker">🏷️ 원철프로그램연구소 · DDAKJI CHECK</span>
+    <h1 class="intro-title">딱지<span>판독기</span></h1>
+    <p class="intro-sub">유튜브 링크 하나로, 강의팔이 의심 신호를 3D 딱지로!</p>
+  </div>
+  <div class="intro-stage" id="introStage">
+    <canvas id="introCanvas" aria-label="빨간딱지·논란딱지·초록딱지 3D 인트로 화면"></canvas>
+    <div class="intro-css3d" id="introCss3d" aria-hidden="true">
+      <div class="icap icap-red"><span>강의팔이?</span></div>
+      <div class="icap icap-yellow"><span>논란딱지</span></div>
+      <div class="icap icap-green"><span>정상·유익</span></div>
+    </div>
+    <div class="intro-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="intro-foot">
+    <div class="intro-count" aria-live="polite"><span id="introCountdown">5초 후 시작</span></div>
+    <div class="intro-progress" id="introProgress" role="progressbar" aria-label="인트로 자동 전환까지 남은 시간" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="intro-progress-fill" id="introProgressFill"></div></div>
+    <div class="intro-foot-row">
+      <span class="intro-foot-hint">잠시 후 유튜브 링크 입력 화면으로 넘어가요</span>
+      <button type="button" class="intro-skip" id="btnIntroSkip">바로 시작하기 (건너뛰기) →</button>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <header class="site-header">
     <div class="container header-inner">
@@ -45,6 +74,7 @@
       </a>
       <nav class="site-nav" aria-label="주요 메뉴">
         <a href="#historySection">최근 판독 기록</a>
+        <button type="button" class="sound-btn intro-replay-btn" id="btnReplayIntro" title="3D 인트로 다시 보기" aria-label="3D 인트로 다시 보기">✨ <span class="rp-full">3D 인트로 다시 보기</span><span class="rp-mini" aria-hidden="true">3D 인트로</span></button>
         <button type="button" class="sound-btn" id="btnSound" aria-pressed="true" title="효과음 켜기/끄기">🔊 효과음 ON</button>
       </nav>
     </div>
@@ -258,9 +288,9 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-brand">🏷️ 딱지판독기 <span>v1.0.0</span></p>
+      <p class="footer-brand">🏷️ 딱지판독기 <span>v1.1.0</span></p>
       <p class="footer-note">공개 정보·패턴 기반 참고용 분석이며 특정 채널에 대한 사실·법적 판정이 아닙니다. · 영상 정보: YouTube oEmbed · 분석: 브라우저 내장 패턴 엔진</p>
-      <p class="footer-copy" id="footerCopy">© 2026 원철프로그램연구소 · 딱지판독기 v1.0.0</p>
+      <p class="footer-copy" id="footerCopy">© 2026 원철프로그램연구소 · 딱지판독기 v1.1.0</p>
     </div>
   </footer>
 </div>

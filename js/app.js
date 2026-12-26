@@ -1,5 +1,5 @@
 /* ============================================================
-   딱지판독기 v1.0.0 — 메인 컨트롤러
+   딱지판독기 v1.1.0 — 메인 컨트롤러
    · 링크 파싱 → YouTube oEmbed(제목·채널·썸네일) → 패턴 분석 → 3D 딱지 판정
    · 설명란·고정댓글 붙여넣기 재판독 · PNG 카드 · 요약/링크 복사 · 최근 기록(localStorage)
    · 어떤 오류에도 멈추지 않고 안내 메시지로 이어짐
@@ -12,6 +12,7 @@
   var STICKER = global.DDAKJI_STICKER;
   var SOUND = global.DDAKJI_SOUND;
   var CARD = global.DDAKJI_CARD;
+  var INTRO = global.DDAKJI_INTRO;
 
   var HKEY = 'ddakji.history.v1';
   var SKEY = 'ddakji.sound.v1';
@@ -658,6 +659,9 @@
   }
 
   /* ───── 해시 딥링크 ───── */
+  function hasDeepLinkHash() {
+    try { return /^#v=.+/.test(String(location.hash || '')); } catch (e) { return false; }
+  }
   function handleHash() {
     var m = '';
     try { m = String(location.hash || '').match(/^#v=(.+)$/); } catch (e) { m = null; }
@@ -665,7 +669,19 @@
     var val = '';
     try { val = decodeURIComponent(m[1]); } catch (e) { val = m[1]; }
     if (!val) return;
+    /* #v=… 로 바로 들어오면 3D 인트로가 결과를 가리지 않게 즉시 넘긴다 */
+    if (INTRO && INTRO.isActive()) INTRO.skipNow();
     submitInput(val);
+  }
+
+  /* ───── 3D 인트로 ───── */
+  function onIntroDone(st) {
+    if (!st || st.skipped) return;
+    try {
+      if (global.matchMedia && global.matchMedia('(pointer: fine)').matches) {
+        var u = $('urlInput'); if (u) u.focus({ preventScroll: true });
+      }
+    } catch (e) { /* ignore */ }
   }
 
   /* ───── 초기화 ───── */
@@ -730,8 +746,28 @@
     /* 첫 사용자 제스처에서 오디오 잠금 해제 */
     document.addEventListener('pointerdown', function once() { try { if (SOUND) SOUND.unlock(); } catch (e) {} document.removeEventListener('pointerdown', once); });
 
-    /* 폰트 준비되면 첫 텍스처를 다시 그릴 준비 */
+    /* 폰트 준비되면 첫 텍스처를 다시 그릴 준비 (인트로 각인 텍스처도 웹폰트 준비 후 다시 그림) */
     ensureFonts();
+
+    /* 3D 인트로 다시 보기 버튼 */
+    var btnReplay = $('btnReplayIntro');
+    if (btnReplay) btnReplay.addEventListener('click', function () {
+      if (INTRO && !INTRO.isActive()) INTRO.start({ onDone: onIntroDone });
+    });
+
+    /* 3D 인트로: 일반 진입은 5초 인트로, #v=… 딥링크 진입은 건너뛰고 바로 결과로 */
+    if (INTRO) {
+      INTRO.init({ onDone: onIntroDone });
+      if (hasDeepLinkHash()) {
+        try { document.documentElement.classList.add('has-deeplink'); } catch (e) {}
+        INTRO.skipNow();
+      } else {
+        INTRO.start({ onDone: onIntroDone });
+      }
+    } else {
+      var ie = $('intro'); if (ie) ie.hidden = true;
+      try { document.documentElement.classList.remove('intro-open'); } catch (e) {}
+    }
 
     /* 해시 딥링크 */
     setTimeout(handleHash, 60);
@@ -760,6 +796,7 @@
 
   global.DDAKJI_APP = {
     state: state, submitInput: submitInput, extractId: extractId, applySample: applySample,
-    saveCard: saveCard, copySummary: copySummary, copyLink: copyLink, toggleSound: toggleSound
+    saveCard: saveCard, copySummary: copySummary, copyLink: copyLink, toggleSound: toggleSound,
+    replayIntro: function (opts) { if (INTRO && !INTRO.isActive()) INTRO.start(Object.assign({ onDone: onIntroDone }, opts || {})); }
   };
 })(typeof window !== 'undefined' ? window : this);

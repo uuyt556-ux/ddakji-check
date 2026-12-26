@@ -1,4 +1,4 @@
-# 🏷️ 딱지판독기 Ddakji Check v1.0.0
+# 🏷️ 딱지판독기 Ddakji Check v1.1.0
 
 원철프로그램연구소의 **유튜브 강의팔이 판독기** — 유튜브 링크 하나를 넣으면 제목·채널명(그리고 선택으로 붙여넣은 설명란·고정댓글)의 **표현 패턴**을 분석해
 **3D 빨간딱지(강의팔이 의심) · 3D 논란딱지(반반) · 3D 초록딱지(정상·유익)** 를 찍어 주고, 왜 그렇게 판정했는지 근거와 체크리스트까지 보여 주는 무료 웹앱입니다.
@@ -11,6 +11,7 @@
 
 | 구분 | 내용 |
 | --- | --- |
+| **3D 인트로(스플래시)** | 첫 진입 시 풀스크린 3D 메인 화면 — 빨간딱지(강의팔이?)·논란딱지(반반)·초록딱지(정상·유익) 3개가 입체 공간에서 뒤에서 날아와 회전하며 등장 → 부유·스윙(가운데 논란딱지가 1.15~3.05초에 한 바퀴 히어로 스핀) → 빛 반사·반짝이 파티클·바닥 그림자. 정확히 **5.0초** 카운트다운(`5초 후 시작` → `4` → `3` → `2` → `1` + 프로그레스 바) 뒤 페이드/스케일 아웃으로 입력 화면 전환. **바로 시작하기 (건너뛰기)** 버튼, 헤더 **3D 인트로 다시 보기** 버튼, `#v=영상ID` 딥링크는 인트로 없이 바로 결과로. WebGL 불가/손실 시 CSS 3D 딱지 3개 폴백으로 같은 5초 인트로 동작 |
 | 링크 입력 | `youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`, `m.youtube.com`, `music.youtube.com`, `/live/`, `/embed/`, 11자 영상 ID |
 | 영상 정보 | YouTube oEmbed에서 **실제 제목·채널명·썸네일**을 클라이언트에서 실시간 조회 |
 | 정밀 입력(선택) | 접이식 상자에 **설명란 · 고정댓글 · 자막 일부** 붙여넣기 → 유입 문구·모집 문구까지 재분석 |
@@ -50,6 +51,8 @@
 - oEmbed가 실패하면(비공개·삭제·네트워크) 제목·채널명 직접 입력으로 이어집니다.
 - WebGL을 쓸 수 없는 기기에서는 CSS 3D 딱지로 자동 대체됩니다(연출·소리·분석은 동일).
 - 헤드리스 Chromium(소프트웨어 WebGL) 기준으로 검증했으며 삼성 인터넷 실기기에서의 최종 확인은 남아 있습니다. (`color-scheme: light only` + 밝은 테마로 다크 모드 강제 반전 대응)
+- 3D 인트로는 소프트웨어 GL(SwiftShader 등)을 감지하면 해상도·안티앨리어스·프레임 상한을 낮춰 타이머가 밀리지 않게 합니다. 실제 GPU 기기에서는 전체 품질(안티앨리어스 + 기기 픽셀비 최대 2배)로 렌더합니다.
+- 3D 인트로는 5초 동안만 보여 주고 종료 시 WebGL 컨텍스트를 정리(`disposeIntro`)하며, '다시 보기' 때는 새 캔버스로 다시 만듭니다.
 
 ## 구조
 
@@ -59,7 +62,8 @@ css/styles.css
 js/analyzer.js     패턴 분석 엔진 (신호 사전 · 점수 · 근거 · 체크리스트 · 요약문)
 js/samples.js      원클릭 예시 3종 (실제 1 + 가상 2)
 js/sound.js        Web Audio 효과음 (외부 음원 0)
-js/sticker3d.js    Three.js 3D 딱지 (ES module)
+js/sticker3d.js    Three.js 3D 딱지 + 3D 인트로 스테이지 (ES module)
+js/intro.js        3D 인트로 컨트롤러 (5.0초 카운트다운 · 프로그레스 · 건너뛰기 · 딥링크 생략 · CSS 폴백)
 js/card.js         결과 카드 PNG 렌더 (Canvas 2D 1080×1350)
 js/app.js          컨트롤러 (링크 파싱 · oEmbed · 렌더 · 기록 · 공유)
 js/vendor/three.module.min.js   Three.js r159 (MIT)
@@ -68,6 +72,6 @@ favicon.svg
 
 ## 참고
 
-- Three.js r159 (MIT License) — `js/vendor/three.module.min.js`
+- Three.js r159 (MIT License) — `js/vendor/three.module.min.js` (결과 딱지 1개 + 인트로 딱지 3개를 같은 지오메트리·각인 텍스처·광택 재질로 렌더)
 - 폰트: Pretendard (CDN), Noto Sans KR · Black Han Sans · Jua (Google Fonts)
 - 영상 정보: YouTube oEmbed (`https://www.youtube.com/oembed`)

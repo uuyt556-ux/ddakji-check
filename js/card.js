@@ -1,5 +1,5 @@
 /* ============================================================
-   딱지판독기 v1.0.0 — 결과 딱지 카드 PNG 렌더 (Canvas 2D · 1080×1350)
+   딱지판독기 v1.1.0 — 결과 딱지 카드 PNG 렌더 (Canvas 2D · 1080×1350)
    · 3D 딱지 스냅샷(있으면) 또는 2D 딱지 그림을 넣어 바이럴 공유용 카드 생성
    · 외부 라이브러리 0 · 폰트는 페이지 폰트(Pretendard / Black Han Sans) 사용
    ============================================================ */
@@ -73,7 +73,7 @@
     x.fillStyle = '#fff'; x.fillText(k.mainText, cx, cy + 4);
     x.shadowColor = 'transparent'; x.shadowOffsetY = 0;
     x.font = '800 ' + Math.round(R * 0.115) + 'px ' + FONT; x.fillStyle = 'rgba(0,0,0,.32)';
-    x.fillText('딱지판독기 · v1.0.0', cx, cy + R * 0.66);
+    x.fillText('딱지판독기 · v1.1.0', cx, cy + R * 0.66);
     x.restore();
   }
 
@@ -201,7 +201,7 @@
     x.textAlign = 'right'; x.font = '800 22px ' + FONT; x.fillStyle = '#5f5648';
     x.fillText('woncheollab.com/ddakji-check', W - 76, 1300);
     x.textAlign = 'center'; x.font = '700 20px ' + FONT; x.fillStyle = '#a79b88';
-    x.fillText('© 2026 원철프로그램연구소 · 딱지판독기 v1.0.0', W / 2, 1332);
+    x.fillText('© 2026 원철프로그램연구소 · 딱지판독기 v1.1.0', W / 2, 1332);
     x.restore();
 
     return c;
