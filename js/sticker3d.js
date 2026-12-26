@@ -1,9 +1,13 @@
 /* ============================================================
-   딱지판독기 v1.1.0 — 인터랙티브 3D 딱지 (Three.js r159 · 로컬 벤더)
+   딱지판독기 v2.0.0 — 인터랙티브 3D 딱지 (Three.js r159 · 로컬 벤더)
    ------------------------------------------------------------
    · 병뚜껑 모양 물결 가장자리(ExtrudeGeometry) + MeshPhysicalMaterial(광택 clearcoat)
    · 상단 면에 캔버스 텍스처(각인 글자+링) → map + bumpMap 으로 입체 엠보싱 느낌
-   · 판정 색: red(강의팔이?) · green(정상·유익) · yellow(논란딱지 · 기울어짐)
+   · 판정 색: red · green · yellow (기울어짐)
+   · v2.0.0: 모드별 각인 문구 팔레트(PAL_MODES) —
+       youtube  강의팔이? / 논란딱지 / 정상·유익
+       smishing 스미싱 의심 / 확인 필요 / 안전 신호
+       ad       뒷광고 의심 / 협찬·홍보성 / 균형 리뷰
    · 쾅! 찍히는 슬램 애니메이션 → 충돌 순간 onImpact(kind) 콜백
    · 마우스 드래그 · 터치 스와이프로 직접 돌리기(관성 + 유휴 시 자동 살랑)
    · v1.1.0: 5초 스플래시용 3D 인트로 스테이지(initIntro 등) — 빨간·논란·초록 딱지 3개가
@@ -23,20 +27,62 @@ import * as THREE from './vendor/three.module.min.js';
   var slam = { active: false, t0: 0, impacted: false };
   var ready = false, looping = false, isVisible = true, maxAniso = 8, needRebuild = false;
 
-  var PAL = {
-    red: {
-      c1: '#ff9d8a', c2: '#dc1e33', c3: '#69070f', ink: '#ffffff', accent: '#ffe18c',
-      kicker: '강의팔이 의심', main: '강의팔이?', sub: '주의 · 빨간딱지', bottom: '딱지판독기 · v1.1.0', rim: 0x8a0f1c
+  var CAP_COLORS = {
+    red:    { c1: '#ff9d8a', c2: '#dc1e33', c3: '#69070f', rim: 0x8a0f1c },
+    green:  { c1: '#b9f8cf', c2: '#15a05a', c3: '#044a2a', rim: 0x0a5a37 },
+    yellow: { c1: '#fff0ad', c2: '#ec9f19', c3: '#7a4700', rim: 0x9a6006 }
+  };
+  var BOTTOM = '딱지판독기 · v2.0.0';
+  var PAL_MODES = {
+    youtube: {
+      red: {
+        c1: '#ff9d8a', c2: '#dc1e33', c3: '#69070f', ink: '#ffffff', accent: '#ffe18c',
+        kicker: '강의팔이 의심', main: '강의팔이?', sub: '주의 · 빨간딱지', bottom: BOTTOM, rim: 0x8a0f1c
+      },
+      green: {
+        c1: '#b9f8cf', c2: '#15a05a', c3: '#044a2a', ink: '#ffffff', accent: '#fff6b0',
+        kicker: '정상 · 유익 신호', main: '정상·유익', sub: '인증 · 초록딱지', bottom: BOTTOM, rim: 0x0a5a37
+      },
+      yellow: {
+        c1: '#fff0ad', c2: '#ec9f19', c3: '#7a4700', ink: '#ffffff', accent: '#fffbe0',
+        kicker: '반반 가능성', main: '논란딱지', sub: '반반 · 직접 확인', bottom: BOTTOM, rim: 0x9a6006
+      }
     },
-    green: {
-      c1: '#b9f8cf', c2: '#15a05a', c3: '#044a2a', ink: '#ffffff', accent: '#fff6b0',
-      kicker: '정상 · 유익 신호', main: '정상·유익', sub: '인증 · 초록딱지', bottom: '딱지판독기 · v1.1.0', rim: 0x0a5a37
+    smishing: {
+      red: {
+        c1: '#ff9d8a', c2: '#dc1e33', c3: '#69070f', ink: '#ffffff', accent: '#ffe18c',
+        kicker: '스미싱·피싱 의심', main: '스미싱 의심', sub: '주의 · 빨간딱지', bottom: BOTTOM, rim: 0x8a0f1c
+      },
+      yellow: {
+        c1: '#fff0ad', c2: '#ec9f19', c3: '#7a4700', ink: '#ffffff', accent: '#fffbe0',
+        kicker: '반반 · 확인 필요', main: '확인 필요', sub: '반반 · 직접 확인', bottom: BOTTOM, rim: 0x9a6006
+      },
+      green: {
+        c1: '#b9f8cf', c2: '#15a05a', c3: '#044a2a', ink: '#ffffff', accent: '#fff6b0',
+        kicker: '공식·안전 신호', main: '안전 신호', sub: '안심 · 초록딱지', bottom: BOTTOM, rim: 0x0a5a37
+      }
     },
-    yellow: {
-      c1: '#fff0ad', c2: '#ec9f19', c3: '#7a4700', ink: '#ffffff', accent: '#fffbe0',
-      kicker: '반반 가능성', main: '논란딱지', sub: '반반 · 직접 확인', bottom: '딱지판독기 · v1.1.0', rim: 0x9a6006
+    ad: {
+      red: {
+        c1: '#ff9d8a', c2: '#dc1e33', c3: '#69070f', ink: '#ffffff', accent: '#ffe18c',
+        kicker: '뒷광고·과장 의심', main: '뒷광고 의심', sub: '주의 · 빨간딱지', bottom: BOTTOM, rim: 0x8a0f1c
+      },
+      yellow: {
+        c1: '#fff0ad', c2: '#ec9f19', c3: '#7a4700', ink: '#ffffff', accent: '#fffbe0',
+        kicker: '협찬 표기·홍보성', main: '협찬·홍보성', sub: '반반 · 직접 확인', bottom: BOTTOM, rim: 0x9a6006
+      },
+      green: {
+        c1: '#b9f8cf', c2: '#15a05a', c3: '#044a2a', ink: '#ffffff', accent: '#fff6b0',
+        kicker: '내돈내산·균형 리뷰', main: '균형 리뷰', sub: '안심 · 초록딱지', bottom: BOTTOM, rim: 0x0a5a37
+      }
     }
   };
+  var PAL = PAL_MODES.youtube;
+  var currentMode = 'youtube';
+  function palOf(kind, mode) {
+    var m = PAL_MODES[mode] || PAL_MODES.youtube;
+    return m[kind] || m.yellow;
+  }
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function nowMs() { return (global.performance && performance.now) ? performance.now() : Date.now(); }
@@ -91,8 +137,8 @@ import * as THREE from './vendor/three.module.min.js';
   }
 
   /* 딱지 윗면 텍스처 (1024×1024) */
-  function drawFace(kind) {
-    var P = PAL[kind] || PAL.yellow;
+  function drawFace(kind, mode) {
+    var P = palOf(kind, mode);
     var S = 1024, c = document.createElement('canvas'); c.width = S; c.height = S;
     var x = c.getContext('2d'), cx = S / 2, cy = S / 2;
 
@@ -202,13 +248,13 @@ import * as THREE from './vendor/three.module.min.js';
     } catch (e) { /* ignore */ }
   }
 
-  function makeMesh(kind, anisoOpt) {
-    var tex = new THREE.CanvasTexture(drawFace(kind));
+  function makeMesh(kind, anisoOpt, mode) {
+    var tex = new THREE.CanvasTexture(drawFace(kind, mode));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = anisoOpt || maxAniso;
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.needsUpdate = true;
-    var P = PAL[kind] || PAL.yellow;
+    var P = palOf(kind, mode);
     var face = new THREE.MeshPhysicalMaterial({
       map: tex, bumpMap: tex, bumpScale: 0.028,
       metalness: 0.36, roughness: 0.3, clearcoat: 1.0, clearcoatRoughness: 0.13, envMapIntensity: 1.1
@@ -285,7 +331,7 @@ import * as THREE from './vendor/three.module.min.js';
         needRebuild = false;
         try {
           disposeMesh(currentMesh); currentMesh = null;
-          if (currentKind) { currentMesh = makeMesh(currentKind); group.add(currentMesh); }
+          if (currentKind) { currentMesh = makeMesh(currentKind, null, currentMode); group.add(currentMesh); }
           if (typeof onRestore === 'function') { try { onRestore(currentKind); } catch (e) { /* ignore */ } }
         } catch (e) { /* 다음 기회에 다시 시도 */ }
       }
@@ -391,15 +437,16 @@ import * as THREE from './vendor/three.module.min.js';
     }
   }
 
-  function show(kind) {
-    kind = PAL[kind] ? kind : 'yellow';
-    currentKind = kind; /* 컨텍스트가 잠시 없어도 '원하는 딱지'는 기억 (복구 시 올바른 색으로 재생성) */
+  function show(kind, mode) {
+    kind = (kind === 'red' || kind === 'green' || kind === 'yellow') ? kind : 'yellow';
+    currentMode = PAL_MODES[mode] ? mode : 'youtube';
+    currentKind = kind; /* 컨텍스트가 잠시 없어도 '원하는 딱지'는 기억 (복구 시 올바른 색·문구로 재생성) */
     if (!ready || !group) return false;
     disposeMesh(currentMesh);
     currentKind = kind;
     tiltZ = kind === 'yellow' ? -0.22 : 0;
     rot.x = 0; rot.y = 0; vel.x = 0; vel.y = 0; idleW = 0;
-    try { currentMesh = makeMesh(kind); group.add(currentMesh); } catch (e) { return false; }
+    try { currentMesh = makeMesh(kind, null, currentMode); group.add(currentMesh); } catch (e) { return false; }
     slam.active = true; slam.t0 = nowMs(); slam.impacted = false;
     return true;
   }
@@ -431,6 +478,7 @@ import * as THREE from './vendor/three.module.min.js';
   function setVisible(v) { isVisible = !!v; }
   function isReady() { return !!(ready && renderer); }
   function getKind() { return currentKind; }
+  function getMode() { return currentMode; }
   function setImpactHandler(fn) { onImpact = fn; }
   /* 진단·QA용: 현재 회전값과 기울기 */
   function getRotation() { return { x: rot.x, y: rot.y, z: tiltZ, dragging: dragging, slam: slam.active }; }
@@ -722,7 +770,7 @@ import * as THREE from './vendor/three.module.min.js';
       intro.shadowTex = makeShadowTexture();
       intro.caps = []; intro.shadows = [];
       INTRO_ORDER.forEach(function (kind, idx) {
-        var mesh = makeMesh(kind, intro.aniso);
+        var mesh = makeMesh(kind, intro.aniso, 'youtube');
         mesh.geometry = introGeo;
         mesh.userData = { kind: kind, idx: idx };
         mesh.frustumCulled = false;
@@ -785,7 +833,7 @@ import * as THREE from './vendor/three.module.min.js';
               var face = m.material && m.material[0];
               if (!face || !face.map) return;
               var old = face.map;
-              var nt = new THREE.CanvasTexture(drawFace(m.userData.kind));
+              var nt = new THREE.CanvasTexture(drawFace(m.userData.kind, 'youtube'));
               nt.colorSpace = THREE.SRGBColorSpace; nt.anisotropy = intro.aniso;
               nt.wrapS = nt.wrapT = THREE.ClampToEdgeWrapping; nt.needsUpdate = true;
               face.map = nt; face.bumpMap = nt; face.needsUpdate = true;
@@ -812,7 +860,7 @@ import * as THREE from './vendor/three.module.min.js';
 
   global.DDAKJI_STICKER = {
     init: init, show: show, restamp: restamp, snapshot: snapshot, resize: resize,
-    setVisible: setVisible, isReady: isReady, getKind: getKind, setImpactHandler: setImpactHandler, getRotation: getRotation, PAL: PAL,
+    setVisible: setVisible, isReady: isReady, getKind: getKind, getMode: getMode, setImpactHandler: setImpactHandler, getRotation: getRotation, PAL: PAL, PAL_MODES: PAL_MODES,
     initIntro: initIntro, disposeIntro: disposeIntro, isIntroReady: isIntroReady, getIntroInfo: getIntroInfo,
     startIntro: function (t0) { intro.t0 = (typeof t0 === 'number' ? t0 : nowMs()); }
   };

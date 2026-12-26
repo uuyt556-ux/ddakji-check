@@ -1,5 +1,5 @@
 /* ============================================================
-   딱지판독기 v1.0.0 — 강의팔이 패턴 분석 엔진 (클라이언트 전용, 외부 API 0)
+   딱지판독기 v2.0.0 — 강의팔이 패턴 분석 엔진 (유튜브 모드 · 클라이언트 전용, 외부 API 0)
    ------------------------------------------------------------
    · 입력: 제목 · 채널명 (+ 선택: 사용자가 붙여넣은 설명란/고정댓글/자막 일부)
    · 출력: 6대 지표(0~100) · 위험 점수(0~100) · 판정(빨간/논란/초록) ·
@@ -7,11 +7,13 @@
    · 원칙: 공개된 '표현 패턴'만 봅니다. 특정 채널·인물·영상 내용의
            사실 여부나 의도를 판정하지 않는 참고용 분석입니다.
    · 어떤 입력이 들어와도 예외 없이 결과 객체를 돌려줍니다.
+   · v2.0.0: 분석 로직·점수·문구는 v1.0.0 그대로 유지(회귀 없음).
+             결과에 mode:'youtube'를 추가하고, 요약문에 모드명·고지 문구를 반영.
    ============================================================ */
 (function (global) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '2.0.0';
   var THRESH = { red: 55, yellow: 32 };
 
   /* ───── 신호 사전 ─────────────────────────────────────────
@@ -406,7 +408,7 @@
       }
 
       return {
-        ok: true, version: VERSION,
+        ok: true, version: VERSION, mode: 'youtube',
         id: input.id || '', url: input.url || '', source: input.source || 'manual',
         title: title, channel: channel, thumb: input.thumb || '', simulated: !!input.simulated,
         textLength: text.length, hasText: hasText,
@@ -424,7 +426,8 @@
       try { logger.warn('analyzer fallback', err); } catch (e) {}
       var fbVerdict = VERDICT.yellow;
       return {
-        ok: false, version: VERSION, id: input.id || '', url: input.url || '', source: input.source || 'manual',
+        ok: false, version: VERSION, mode: 'youtube',
+        id: input.id || '', url: input.url || '', source: input.source || 'manual',
         title: title, channel: channel, thumb: input.thumb || '', simulated: !!input.simulated,
         textLength: text.length, hasText: hasText,
         score: 40, risk: 40, trust: 0, verdict: 'yellow', verdictLabel: fbVerdict.label, verdictTitle: fbVerdict.title, verdictSub: fbVerdict.sub, emoji: fbVerdict.emoji,
@@ -438,26 +441,37 @@
   }
 
   /* ───── 결과 요약 텍스트 (복사용) ───── */
+  var MODE_LABELS = { youtube: '📺 유튜브 강의팔이', smishing: '📩 스미싱·사기 문자', ad: '💰 광고·협찬 글' };
+  var DISCLAIMER = '※ 공개 정보·패턴 기반 참고용 분석 — 사실·법적 판정 아님';
+
   function buildSummary(res) {
     if (!res) return '';
+    var mode = res.mode || 'youtube';
     var lines = [];
     lines.push('🏷️ 딱지판독기 판독 결과 — ' + res.emoji + ' ' + res.verdictLabel + ' (' + res.verdictTitle + ')');
-    if (res.title) lines.push('제목: ' + res.title);
-    if (res.channel) lines.push('채널: ' + res.channel);
-    lines.push('위험 점수: ' + res.score + '/100 · 근거: ' + res.confidence.label);
+    lines.push('모드: ' + (MODE_LABELS[mode] || mode));
+    if (mode === 'youtube') {
+      if (res.title) lines.push('제목: ' + res.title);
+      if (res.channel) lines.push('채널: ' + res.channel);
+    } else {
+      if (res.title) lines.push('내용: ' + res.title);
+      lines.push('분석 대상: 붙여넣은 ' + (mode === 'smishing' ? '문자·메시지' : '글 본문') + ' ' + (res.textLength || 0) + '자 (브라우저 내부 분석 · 서버 전송 없음)');
+    }
+    lines.push('점수: ' + res.score + '/100 · 근거: ' + res.confidence.label);
     if (res.red && res.red.length) {
       lines.push('의심 신호: ' + res.red.slice(0, 3).map(function (r) { return r.fieldLabel + ' “' + r.matched + '”'; }).join(', '));
     }
     if (res.green && res.green.length) {
-      lines.push('신뢰 신호: ' + res.green.slice(0, 3).map(function (r) { return r.fieldLabel + ' “' + r.matched + '”'; }).join(', '));
+      lines.push((mode === 'youtube' ? '신뢰 신호: ' : '안전·신뢰 신호: ') + res.green.slice(0, 3).map(function (r) { return r.fieldLabel + ' “' + r.matched + '”'; }).join(', '));
     }
-    lines.push('※ 공개 정보·패턴 기반 참고용 분석 (사실·법적 판정 아님)');
-    if (res.url && res.id) lines.push(res.url);
+    lines.push(DISCLAIMER);
+    if (mode === 'youtube' && res.url && res.id) lines.push(res.url);
     return lines.join('\n');
   }
 
   global.DDAKJI_ANALYZER = {
     VERSION: VERSION, THRESH: THRESH, RULES: RULES, INDICATORS: INDICATORS, VERDICT: VERDICT,
+    MODE_LABELS: MODE_LABELS, DISCLAIMER: DISCLAIMER,
     analyze: analyze, buildSummary: buildSummary, countTimestamps: countTimestamps
   };
 })(typeof window !== 'undefined' ? window : this);
